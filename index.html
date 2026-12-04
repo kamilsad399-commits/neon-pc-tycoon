@@ -1,472 +1,134 @@
 <!DOCTYPE html>
 <html lang="en-us">
-<head>
+<script src="https://unpkg.com"></script>
+  <head>
     <meta charset="utf-8">
     <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
-    <link rel="stylesheet" href="./style.css">
-
-    <!-- Yandex Games SDK -->
-    <script src="/sdk.js"></script>
-
-    <style>
-        canvas:focus {
-            outline: none;
-        }
-
-        html, body {
-            padding: 0;
-            margin: 0;
-            overflow: hidden;
-            overscroll-behavior: none;
-            -webkit-touch-callout: none;
-            -webkit-user-select: none;
-            -khtml-user-select: none;
-            -moz-user-select: none;
-            -ms-user-select: none;
-            user-select: none;
-            -webkit-tap-highlight-color: rgba(0,0,0,0);
-            height: 100%;
-        }
-    </style>
-
-    <!-- Additional head modules -->
-
-</head>
-<body class="dark">
-
+    <title>Unity Web Player | Neon PC Tycoon</title>
+    <link rel="shortcut icon" href="TemplateData/favicon.ico">
+    <link rel="stylesheet" href="TemplateData/style.css">
+  </head>
+  <body>
     <div id="unity-container" class="unity-desktop">
-        <canvas id="unity-canvas" tabindex="-1"></canvas>
-    </div>
-    <div id="loading-cover" style="display:none;">
-        <div id="unity-loading-bar">
-            
-            <div id="unity-progress-bar-empty" style="display: none;">
-                <div id="unity-progress-bar-full"></div>
-            </div>
-            <div class="spinner"></div>
+      <canvas id="unity-canvas" width=960 height=600 tabindex="-1"></canvas>
+      <div id="unity-loading-bar">
+        <div id="unity-logo"></div>
+        <div id="unity-progress-bar-empty">
+          <div id="unity-progress-bar-full"></div>
         </div>
+      </div>
+      <div id="unity-warning"> </div>
+      <div id="unity-footer">
+        <div id="unity-logo-title-footer"></div>
+        <div id="unity-fullscreen-button"></div>
+        <div id="unity-build-title">Neon PC Tycoon</div>
+      </div>
     </div>
-
-    <!-- Additional body modules -->
-
     <script>
-        const hideFullScreenButton = "";
-        const buildUrl = "Build";
-        const loaderUrl = buildUrl + "/NeonPC_Web.loader.js";
-        const config = {
-            dataUrl: buildUrl + "/NeonPC_Web.data.br",
-            frameworkUrl: buildUrl + "/NeonPC_Web.framework.js.br",
-            codeUrl: buildUrl + "/NeonPC_Web.wasm.br",
+      var canvas = document.querySelector("#unity-canvas");
+
+      // Shows a temporary message banner/ribbon for a few seconds, or
+      // a permanent error message on top of the canvas if type=='error'.
+      // If type=='warning', a yellow highlight color is used.
+      // Modify or remove this function to customize the visually presented
+      // way that non-critical warnings and error messages are presented to the
+      // user.
+      function unityShowBanner(msg, type) {
+        var warningBanner = document.querySelector("#unity-warning");
+        function updateBannerVisibility() {
+          warningBanner.style.display = warningBanner.children.length ? 'block' : 'none';
+        }
+        var div = document.createElement('div');
+        div.innerHTML = msg;
+        warningBanner.appendChild(div);
+        if (type == 'error') div.style = 'background: red; padding: 10px;';
+        else {
+          if (type == 'warning') div.style = 'background: yellow; padding: 10px;';
+          setTimeout(function() {
+            warningBanner.removeChild(div);
+            updateBannerVisibility();
+          }, 5000);
+        }
+        updateBannerVisibility();
+      }
+
+      var buildUrl = "Build";
+      var loaderUrl = buildUrl + "/VK_READY.loader.js";
+      var config = {
+        arguments: [],
+        dataUrl: buildUrl + "/VK_READY.data",
+        frameworkUrl: buildUrl + "/VK_READY.framework.js",
+        codeUrl: buildUrl + "/VK_READY.wasm",
         streamingAssetsUrl: "StreamingAssets",
-            companyName: "DefaultCompany",
-            productName: "Neon PC Tycoon",
-            productVersion: "1.0"
-        };
+        companyName: "DefaultCompany",
+        productName: "Neon PC Tycoon",
+        productVersion: "1.0",
+        showBanner: unityShowBanner,
+        // errorHandler: function(err, url, line) {
+        //    alert("error " + err + " occurred at line " + line);
+        //    // Return 'true' if you handled this error and don't want Unity
+        //    // to process it further, 'false' otherwise.
+        //    return true;
+        // },
+      };
 
-        const container = document.querySelector("#unity-container");
-        const canvas = document.querySelector("#unity-canvas");
-        const loadingCover = document.querySelector("#loading-cover");
-        const progressBarEmpty = document.querySelector("#unity-progress-bar-empty");
-        const progressBarFull = document.querySelector("#unity-progress-bar-full");
-        const spinner = document.querySelector('.spinner');
+      // By default, Unity keeps WebGL canvas render target size matched with
+      // the DOM size of the canvas element (scaled by window.devicePixelRatio)
+      // Set this to false if you want to decouple this synchronization from
+      // happening inside the engine, and you would instead like to size up
+      // the canvas DOM size and WebGL render target sizes yourself.
+      // config.matchWebGLToCanvasSize = false;
 
-        const canFullscreen = (function () {
-            for (const key of [
-                'exitFullscreen',
-                'webkitExitFullscreen',
-                'webkitCancelFullScreen',
-                'mozCancelFullScreen',
-                'msExitFullscreen',
-            ]) {
-                if (key in document) {
-                    return true;
-                }
-            }
-            return false;
-        }());
+      // If you would like all file writes inside Unity Application.persistentDataPath
+      // directory to automatically persist so that the contents are remembered when
+      // the user revisits the site the next time, uncomment the following line:
+      // config.autoSyncPersistentDataPath = true;
+      // This autosyncing is currently not the default behavior to avoid regressing
+      // existing user projects that might rely on the earlier manual
+      // JS_FileSystem_Sync() behavior, but in future Unity version, this will be
+      // expected to change.
 
-        if (/iPhone|iPad|iPod|Android/i.test(navigator.userAgent)) {
-            container.className = "unity-mobile";
-            
-        }
+      if (/iPhone|iPad|iPod|Android/i.test(navigator.userAgent)) {
+        // Mobile device style: fill the whole browser client area with the game canvas:
 
-        // The background image when loading the game. When building a build, the code changes depending on the project settings.
-        
-        loadingCover.style.display = "";
+        var meta = document.createElement('meta');
+        meta.name = 'viewport';
+        meta.content = 'width=device-width, height=device-height, initial-scale=1.0, user-scalable=no, shrink-to-fit=yes';
+        document.getElementsByTagName('head')[0].appendChild(meta);
+        document.querySelector("#unity-container").className = "unity-mobile";
+        canvas.className = "unity-mobile";
 
-        let StartUnityInstance;
-        let ygGameInstance = null;
-        let ysdk = null;
-        let initYSDK = false;
-        let initSDKMessageSent = false;
-        let initGame = false;
-        let syncInit = false;
-        let isVisibility = true;
-        let isPausedGame = false;
-        let unityFocused = false;
-        const NO_DATA = 'no data';
+        // To lower canvas resolution on mobile devices to gain some
+        // performance, uncomment the following line:
+        // config.devicePixelRatio = 1;
 
-        document.addEventListener('contextmenu', event => event.preventDefault());
-        document.addEventListener('visibilitychange', () => {
-            SetVisibility(!document.hidden);
-            SyncUnityFocus();
-        });
-        window.addEventListener('blur', () => {
-            unityFocused = false;
-            SetVisibility(false);
-        });
-        window.addEventListener('focus', () => {
-            unityFocused = ygGameInstance !== null;
-            SetVisibility(true);
-        });
-        canvas.addEventListener('blur', () => unityFocused = false);
-        canvas.addEventListener('focus', SyncUnityFocus);
 
-        window.addEventListener('pointerdown', () => {
-            FocusGame();
-            SetVisibility(true);
-        });
-        window.addEventListener('pointerdown', SyncUnityFocus, true);
+      } else {
+        // Desktop style: Render the game canvas in a window that can be maximized to fullscreen:
+        canvas.style.width = "960px";
+        canvas.style.height = "600px";
+      }
 
-        window.addEventListener('resize', () => FocusGame());
-        document.addEventListener('fullscreenchange', () => FocusGame());
+      document.querySelector("#unity-loading-bar").style.display = "block";
 
-        const oRequestPointerLock = Element.prototype.requestPointerLock;
-        Element.prototype.requestPointerLock = async function hkRequestPointerLock(...args) {
-            try {
-                (args[0] ||= {}).unadjustedMovement = true;
-                await oRequestPointerLock.apply(this, args);
-            } catch (err) {
-                console.log(err);
-            }
-        };
+      var script = document.createElement("script");
+      script.src = loaderUrl;
+      script.onload = () => {
+        createUnityInstance(canvas, config, (progress) => {
+          document.querySelector("#unity-progress-bar-full").style.width = 100 * progress + "%";
+              }).then((unityInstance) => {
+                document.querySelector("#unity-loading-bar").style.display = "none";
+                document.querySelector("#unity-fullscreen-button").onclick = () => {
+                  unityInstance.SetFullscreen(1);
+                };
 
-        function InstallBlurFocusBlocker() {
-            if (!('onblur' in document)) return;
-            if (window.blurFocusHandlersInstalled) return;
-
-            window.addEventListener('blur', function () {
-                let blockerButton = document.createElement('button');
-                blockerButton.style.position = 'fixed';
-                blockerButton.style.top = '0';
-                blockerButton.style.left = '0';
-                blockerButton.style.width = '100%';
-                blockerButton.style.height = '100%';
-                blockerButton.style.zIndex = '9999';
-                blockerButton.style.backgroundColor = 'rgba(0, 0, 0, 0)';
-                blockerButton.style.border = 'none';
-                blockerButton.style.cursor = 'default';
-
-                document.body.appendChild(blockerButton);
-
-                function removeBlocker() {
-                    if (blockerButton && blockerButton.parentNode) {
-                        blockerButton.parentNode.removeChild(blockerButton);
-                    }
-                    window.removeEventListener('focus', removeBlocker);
-                }
-
-                window.addEventListener('focus', removeBlocker);
-            });
-
-            window.blurFocusHandlersInstalled = true;
-        }
-
-        function FocusGame(checkingPauseStatus = true) {
-            if (!canvas) return;
-
-            requestAnimationFrame(() => {
-                if (checkingPauseStatus && isPausedGame) return;
-
-                const active = document.activeElement;
-                if (active && (active.tagName === 'INPUT' ||
-                    active.tagName === 'TEXTAREA' ||
-                    active.isContentEditable
-                )) {
-                    return;
-                }
-
-                canvas.focus({ preventScroll: true });
-            });
-        }
-
-        function SyncUnityFocus() {
-            if (ygGameInstance == null || unityFocused || document.hidden || !document.hasFocus()) return;
-            const active = document.activeElement;
-            if (active && (active.tagName === 'INPUT' ||
-                active.tagName === 'TEXTAREA' ||
-                active.isContentEditable
-            )) {
-                return;
-            }
-            window.dispatchEvent(new FocusEvent('focus'));
-        }
-
-        function SetVisibility(visibility) {
-            if (ysdk !== null && initGame === true && isVisibility !== visibility) {
-                isVisibility = visibility;
-                if (!visibility) {
-                    YG2Instance('SetFocusWindowGame', 'false');
-                }
-                else {
-                    YG2Instance('SetFocusWindowGame', 'true');
-                }
-            }
-        }
-
-        const PauseCallback = () => {
-            isPausedGame = true;
-            YG2Instance('SetPauseGame', 'true');
-        };
-
-        const ResumeCallback = () => {
-            isPausedGame = false;
-            YG2Instance('SetPauseGame', 'false');
-            FocusGame();
-        };
-
-        const script = document.createElement("script");
-        script.src = loaderUrl;
-        script.onload = () => {
-            StartUnityInstance = function () {
-                createUnityInstance(canvas, config, (progress) => {
-                    spinner.style.display = "none";
-                    progressBarEmpty.style.display = "";
-                    const adjustedProgress = Math.max(progress, 0.05);
-                    progressBarFull.style.width = `${100 * adjustedProgress}%`;
-                }).then((unityInstance) => {
-                    ygGameInstance = unityInstance;
-                    SendInitSDKComplete();
-
-                    loadingCover.style.background = "";
-                    loadingCover.style.display = "none";
-                    unityFocused = false;
-                    FocusGame();
-                    SyncUnityFocus();
-                    // Fill Background [Build Modify]
-                }).catch((message) => {
-                    console.error(message);
-                });
+              }).catch((message) => {
+                alert(message);
+              });
             };
-            
-            InstallBlurFocusBlocker();
-            InitYSDK();
-            
-            if (IsLocalHost() || syncInit)
-                StartUnityInstance_IfUnloaded();
-        };
 
-        function StartUnityInstance_IfUnloaded() {
-            if (spinner.style.display !== "none")
-                StartUnityInstance();
-        }
+      document.body.appendChild(script);
 
-        function IsLocalHost() {
-            try {
-                if (window.top !== window)
-                    return false;
-
-                const host = window.location.hostname;
-                const isLocalAddress = window.location.protocol === "file:" ||
-                    host === "localhost" ||
-                    host === "127.0.0.1" ||
-                    host === "::1" ||
-                    host.endsWith(".local");
-
-                if (isLocalAddress && !IsYandexSDKAvailable()) {
-                    LogStyledMessage("Local Host Without Yandex SDK");
-                    return true;
-                }
-
-                return false;
-            }
-            catch (error) {
-                console.error("Error checking the local host:", error);
-                return false;
-            }
-        }
-
-        function IsYandexSDKAvailable() {
-            return typeof YaGames !== "undefined" && typeof YaGames.init === "function";
-        }
-
-        function SendInitSDKComplete() {
-            if (!initYSDK || ygGameInstance == null || initSDKMessageSent)
-                return;
-
-            ygGameInstance.SendMessage('YG2Instance', 'InitSDKComplete');
-            initSDKMessageSent = true;
-        }
-
-        let pendingYG2Messages = [];
-        let pendingYG2Timer = null;
-
-        function YG2Instance(method, arg) {
-            if (ygGameInstance == null)
-                return;
-
-            if (!initGame || pendingYG2Messages.length > 0) {
-                pendingYG2Messages.push({ method: method, arg: arg });
-
-                if (pendingYG2Timer === null)
-                    pendingYG2Timer = setTimeout(FlushYG2Messages, 100);
-
-                return;
-            }
-
-            SendYG2Message(method, arg);
-        }
-
-        function FlushYG2Messages() {
-            pendingYG2Timer = null;
-
-            const queue = pendingYG2Messages;
-            pendingYG2Messages = [];
-
-            if (ygGameInstance == null)
-                return;
-
-            for (let i = 0; i < queue.length; i++)
-                SendYG2Message(queue[i].method, queue[i].arg);
-        }
-
-        function SendYG2Message(method, arg) {
-            if (arg === undefined)
-                ygGameInstance.SendMessage('YG2Instance', method);
-            else
-                ygGameInstance.SendMessage('YG2Instance', method, arg);
-        }
-
-        function LogStyledMessage(message, style = 'color: #FFDF73; background-color: #454545') {
-            console.log('%c' + message, style);
-        }
-
-        async function InitYSDK() {
-            try {
-                if (IsLocalHost()) return;
-
-                ysdk = await YaGames.init();
-                ysdk.on('game_api_pause', PauseCallback);
-                ysdk.on('game_api_resume', ResumeCallback);
-
-                // Additional init0 modules
-
-                // Additional init1 modules
-
-                // Additional init2 modules
-
-                // Additional init modules
-
-                initYSDK = true;
-                SendInitSDKComplete();
-
-                LogStyledMessage('Init YandexSDK Success');
-
-            } catch (e) {
-                console.error('CRASH Initialization SDK: ', e);
-            }
-
-            if (!IsLocalHost() && !syncInit)
-                StartUnityInstance_IfUnloaded();
-        }
-
-        function InitGame() {
-            initGame = true;
-
-            setTimeout(function () {
-                if (isPausedGame == true)
-                    YG2Instance('SetPauseGame', 'true');
-            }, 0);
-
-            // Additional start modules
-        }
-
-        // Additional script modules
-LogStyledMessage('[PluginYG2 v2.01] [Build: 16] [Platform: YandexGames]');
-
-
-function RewardedAdvShow(id) {
-    try {
-        ysdk.adv.showRewardedVideo(
-            {
-                callbacks:
-                {
-                    onOpen: () => {
-                        LogStyledMessage('Opened Rewarded Adv');
-                        YG2Instance('OpenRewardedAdv');
-                    },
-                    onClose: () => {
-                        LogStyledMessage('Closed Rewarded Adv');
-                        YG2Instance('CloseRewardedAdv');
-                        FocusGame();
-                    },
-                    onRewarded: () => {
-                        YG2Instance('RewardAdv', id);
-                    },
-                    onError: (err) => {
-                        console.error('Error Rewarded Adv', err);
-                        YG2Instance('ErrorRewardedAdv');
-                    }
-                }
-            });
-    } catch (err) {
-        console.error('CRASH Rewarded Adv Show: ', err.message);
-    }
-}
-
-
-let nowFullAdOpen = false;
-
-function InterAdvShow() {
-    try {
-        if (ysdk == null){
-            LogStyledMessage('Cancel InterAdvShow: SDK is not initialized');
-            return;
-        }
-        if (nowFullAdOpen == true){
-            LogStyledMessage('Cancel InterAdvShow: The advertisement is already open');
-            return;
-        }
-
-        ysdk.adv.showFullscreenAdv({
-            callbacks: {
-                onOpen: () => {
-                    LogStyledMessage('Open Interstitial Adv');
-                    nowFullAdOpen = true;
-                    if (initGame === true) {
-                        YG2Instance('OpenInterAdv');
-                    }
-                },
-                onClose: (wasShown) => {
-                    LogStyledMessage('Close Interstitial Adv');
-                    nowFullAdOpen = false;
-                    if (initGame === true) {
-                        if (wasShown) {
-                            YG2Instance('CloseInterAdv', 'true');
-                        }
-                            else {
-                            YG2Instance('CloseInterAdv', 'false');
-                        }
-                    }
-                    FocusGame();
-                },
-                onError: (error) => {
-                    console.error('Error Interstitial Adv', error);
-                    nowFullAdOpen = false;
-                    YG2Instance('ErrorInterAdv');
-                    FocusGame();
-                }
-            }
-        });
-    }
-    catch (e) {
-        console.error('CRASH Interstitial Adv Show: ', e.message);
-    }
-}
-
-
-        document.body.appendChild(script);
     </script>
-</body>
+  </body>
 </html>
